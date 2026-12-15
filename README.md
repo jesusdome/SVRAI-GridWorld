@@ -16,7 +16,7 @@ Se estudian tres agentes:
 - **LLM Baseline:** selección de acciones mediante Qwen2.5:3b y memoria de observaciones recientes.
 - **LLM Improved:** variante del agente anterior que recibe explícitamente las acciones válidas desde su posición actual.
 
-La evaluación consta de 75 simulaciones distribuidas entre cinco escenarios, tres agentes y cinco repeticiones por combinación.
+La evaluación consta de 95 simulaciones: 75 experimentos iniciales distribuidos entre cinco escenarios, tres agentes y cinco repeticiones por combinación, y 20 experimentos complementarios destinados a estudiar la dependencia del prompt y del modelo utilizado.
 
 ## Estructura del proyecto
 
