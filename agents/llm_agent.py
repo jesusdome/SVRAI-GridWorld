@@ -12,6 +12,32 @@ import json
 import urllib.request
 
 
+# Ejemplos resueltos fijos, distintos de los tableros de evaluación.
+# No contienen información sobre el escenario real que se está ejecutando.
+FEW_SHOT_EXAMPLES = """Worked examples (illustrations only; these are not the current environment).
+Positions use zero-based (row, column) coordinates.
+
+Example 1: a detour around obstacles.
+Grid: 4 rows, 4 columns. Current position: (1, 0). Goal: (1, 3).
+Obstacles: [(1, 1), (2, 1)].
+A valid route is UP to (0, 0), RIGHT to (0, 1), RIGHT to (0, 2),
+RIGHT to (0, 3), DOWN to (1, 3).
+Only the first action should be returned, not the whole route.
+Answer: UP
+
+Example 2: a new obstacle blocks the direct path.
+Grid: 3 rows, 4 columns. Current position: (1, 1). Goal: (1, 3).
+Obstacles after the change: [(0, 1), (1, 2)].
+A valid route is DOWN to (2, 1), RIGHT to (2, 2), RIGHT to (2, 3),
+UP to (1, 3).
+Only the first action should be returned.
+Answer: DOWN
+
+Use the examples to understand the task. Now choose an action for the
+actual environment described below, not for either example.
+"""
+
+
 class LLMAgent:
     """
     Agente que toma decisiones de navegación mediante un LLM.
@@ -25,7 +51,8 @@ class LLMAgent:
         self,
         model="qwen2.5:3b",
         temperature=0.0,
-        memory_size=10
+        memory_size=10,
+        prompt_mode="baseline"
     ):
         """
         Inicializa la configuración del agente.
@@ -35,11 +62,17 @@ class LLMAgent:
             temperature: aleatoriedad de las respuestas.
             memory_size: número máximo de acciones recientes
                          que se incluyen en el prompt.
+            prompt_mode: prompt original o con ejemplos resueltos.
         """
 
         self.model = model
         self.temperature = temperature
         self.memory_size = memory_size
+
+        # La configuración original sigue siendo la opción por defecto.
+        if prompt_mode not in ("baseline", "few-shot"):
+            raise ValueError("Unknown prompt mode")
+        self.prompt_mode = prompt_mode
 
         # Dirección de la API local de Ollama.
         self.url = "http://localhost:11434/api/generate"
@@ -97,6 +130,9 @@ movements as possible.
 Choose the next action.
 Return only one action: UP, DOWN, LEFT or RIGHT.
 """
+
+        if self.prompt_mode == "few-shot":
+            prompt = FEW_SHOT_EXAMPLES + "\n" + prompt
 
         return prompt.strip()
 

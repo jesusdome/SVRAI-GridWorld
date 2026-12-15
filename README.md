@@ -132,6 +132,49 @@ Las estadísticas y figuras se guardan en `results/analysis/`.
 
 Ambos programas utilizan los tres archivos `final_*.csv`. Para analizar nuevas ejecuciones deben adaptarse los nombres de los archivos de entrada.
 
+## Experimentos complementarios
+
+Se realizaron 20 simulaciones adicionales para estudiar la dependencia
+del comportamiento del agente respecto al prompt y al modelo utilizado.
+
+Se mantienen los escenarios S3 y D1, cinco repeticiones por escenario,
+30 intentos, temperatura 0 y memoria de diez observaciones recientes.
+
+### Dependencia del prompt
+
+Se utiliza Qwen2.5:3b con dos ejemplos resueltos incorporados al prompt
+original (few-shot prompting).
+
+```powershell
+python run_experiments.py --agents llm --prompt-mode few-shot --scenarios S3 D1 --repetitions 5 --output results/new_fewshot.csv
+```
+
+### Dependencia del modelo
+
+Se utiliza Qwen2.5:7b manteniendo el prompt Baseline original.
+
+Descargar el modelo:
+
+```powershell
+ollama pull qwen2.5:7b
+```
+
+Ejecutar los experimentos:
+
+```powershell
+python run_experiments.py --agents llm --model qwen2.5:7b --prompt-mode baseline --scenarios S3 D1 --repetitions 5 --output results/new_model_7b.csv
+```
+
+Los resultados originales de estos experimentos están disponibles en:
+
+- `results/extra_fewshot.csv`
+- `results/extra_model_7b.csv`
+
+Estos experimentos son independientes de las 75 simulaciones originales.
+Ninguna de las configuraciones adicionales alcanza la meta en los
+escenarios evaluados, aunque se observan diferencias en los patrones
+de error, las revisitas y los tiempos de ejecución.
+
 ## Resultados principales
 
 | Métrica | A* | LLM Baseline | LLM Improved |

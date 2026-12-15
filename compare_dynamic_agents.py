@@ -18,7 +18,10 @@ from agents.llm_agent import LLMAgent
 from agents.llm_improved_agent import LLMImprovedAgent
 
 
-def run_dynamic(agent_type, max_attempts=30, scenario_id="D1"):
+def run_dynamic(
+    agent_type, max_attempts=30, scenario_id="D1", prompt_mode="baseline",
+    model="qwen2.5:3b"
+):
     """
     Ejecuta una simulación dinámica con el agente indicado.
 
@@ -26,6 +29,8 @@ def run_dynamic(agent_type, max_attempts=30, scenario_id="D1"):
         agent_type: tipo de agente, "astar" o "llm".
         max_attempts: número máximo de acciones permitidas.
         scenario_id: identificador del escenario experimental.
+        prompt_mode: variante del prompt para el LLM Baseline.
+        model: modelo local de Ollama para el LLM Baseline.
 
     Devuelve:
         Diccionario con las métricas de la simulación.
@@ -36,6 +41,11 @@ def run_dynamic(agent_type, max_attempts=30, scenario_id="D1"):
     # -------------------------------------------------
 
     # Recuperamos la configuración del escenario seleccionado.
+    if prompt_mode not in ("baseline", "few-shot"):
+        raise ValueError("Unknown prompt mode")
+    if prompt_mode == "few-shot" and agent_type != "llm":
+        raise ValueError("Few-shot is only available for the baseline LLM")
+
     config = SCENARIOS[scenario_id]
 
     # Creamos una instancia independiente del entorno.
@@ -48,8 +58,10 @@ def run_dynamic(agent_type, max_attempts=30, scenario_id="D1"):
 
     elif agent_type == "llm":
 
-        agent = LLMAgent()
+        agent = LLMAgent(model=model, prompt_mode=prompt_mode)
         agent_name = f"LLM ({agent.model})"
+        if prompt_mode == "few-shot":
+            agent_name = f"LLM Few-shot ({agent.model})"
 
     elif agent_type == "llm_improved":
 
@@ -368,6 +380,11 @@ def run_dynamic(agent_type, max_attempts=30, scenario_id="D1"):
         "model": getattr(agent, "model", None),
         "temperature": getattr(agent, "temperature", None),
         "memory_size": getattr(agent, "memory_size", None),
+        "prompt_mode": (
+            prompt_mode if agent_type == "llm"
+            else "valid-actions" if agent_type == "llm_improved"
+            else None
+        ),
 
         # Métricas relacionadas con la trayectoria.
         "unique_positions": len(visited_positions),

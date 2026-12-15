@@ -22,7 +22,9 @@ def run_experiments(
     agent_types,
     repetitions,
     max_attempts,
-    output_file
+    output_file,
+    prompt_mode="baseline",
+    model="qwen2.5:3b"
 ):
     """
     Ejecuta un conjunto de experimentos de forma automática.
@@ -33,11 +35,21 @@ def run_experiments(
         repetitions: ejecuciones por agente y escenario.
         max_attempts: límite de intentos por simulación.
         output_file: archivo CSV de resultados.
+        prompt_mode: variante del prompt del LLM Baseline.
+        model: modelo local de Ollama para el LLM Baseline.
     """
 
     # -------------------------------------------------
     # 1. PREPARACIÓN DEL EXPERIMENTO
     # -------------------------------------------------
+
+    if prompt_mode not in ("baseline", "few-shot"):
+        raise ValueError("Unknown prompt mode")
+    if prompt_mode == "few-shot" and any(a != "llm" for a in agent_types):
+        raise ValueError("Few-shot is only available for the baseline LLM")
+
+    if model != "qwen2.5:3b" and any(a != "llm" for a in agent_types):
+        raise ValueError("Alternative models are only supported for the baseline LLM")
 
     total_experiments = (
         len(scenario_ids)
@@ -57,6 +69,8 @@ def run_experiments(
     print("EXPERIMENTAL EVALUATION")
     print(f"Scenarios: {scenario_ids}")
     print(f"Agents: {agent_types}")
+    print(f"Prompt mode: {prompt_mode}")
+    print(f"LLM model: {model}")
     print(f"Repetitions: {repetitions}")
     print(f"Maximum attempts: {max_attempts}")
     print(f"Total experiments: {total_experiments}")
@@ -101,7 +115,9 @@ def run_experiments(
                     results = run_dynamic(
                         agent_type=agent_type,
                         max_attempts=max_attempts,
-                        scenario_id=scenario_id
+                        scenario_id=scenario_id,
+                        prompt_mode=prompt_mode,
+                        model=model
                     )
 
                     # Incorporamos información adicional
@@ -196,7 +212,26 @@ def main():
         default="results/experiments.csv"
     )
 
+    # Variante experimental del prompt, sin cambiar el agente base.
+    parser.add_argument(
+        "--prompt-mode",
+        choices=["baseline", "few-shot"],
+        default="baseline"
+    )
+
+    parser.add_argument(
+        "--model",
+        default="qwen2.5:3b",
+        help="Ollama model for the baseline LLM"
+    )
+
     args = parser.parse_args()
+
+    if args.model != "qwen2.5:3b" and args.agents != ["llm"]:
+        parser.error("--model with an alternative model requires --agents llm")
+
+    if args.prompt_mode == "few-shot" and args.agents != ["llm"]:
+        parser.error("--prompt-mode few-shot requires --agents llm")
 
     # Validamos que los parámetros sean positivos.
     if args.repetitions <= 0:
@@ -211,7 +246,9 @@ def main():
         agent_types=args.agents,
         repetitions=args.repetitions,
         max_attempts=args.max_attempts,
-        output_file=args.output
+        output_file=args.output,
+        prompt_mode=args.prompt_mode,
+        model=args.model
     )
 
 
